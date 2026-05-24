@@ -1,0 +1,66 @@
+// Pin Definitions
+#define TRIG_PIN 9        // Ultrasonic Sensor Trigger Pin
+#define ECHO_PIN 10       // Ultrasonic Sensor Echo Pin
+#define UPPER_LIGHT 5     // Upper light LED pin
+#define DIPPER_LIGHT 6    // Dipper light LED pin
+#define LDR_PIN A0        // LDR analog pin
+
+// Constants
+const int DISTANCE_THRESHOLD = 100;  // Distance threshold in cm
+const int LIGHT_THRESHOLD = 200;    // LDR threshold for very low light
+
+void setup() {
+  // Pin Modes
+  pinMode(UPPER_LIGHT, OUTPUT);
+  pinMode(DIPPER_LIGHT, OUTPUT);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+
+  // Initialize Serial Monitor for Debugging
+  Serial.begin(9600);
+}
+
+void loop() {
+  int ldrValue = analogRead(LDR_PIN);  // Read ambient light level from LDR
+  int distance = measureDistance();   // Measure distance using ultrasonic sensor
+
+  // Debugging Outputs
+  Serial.print("LDR Value: ");
+  Serial.println(ldrValue);
+  Serial.print("Distance: ");
+  Serial.println(distance);
+
+
+  // Check light and distance conditions
+  if (ldrValue < LIGHT_THRESHOLD) {  // Very low light or no light condition
+    if (distance > 0 && distance < DISTANCE_THRESHOLD) {
+      // Object detected within range, activate dipper light
+      digitalWrite(UPPER_LIGHT, LOW);
+      digitalWrite(DIPPER_LIGHT, HIGH);
+    } else {
+      // No object in range, keep upper light ON
+      digitalWrite(UPPER_LIGHT, HIGH);
+      digitalWrite(DIPPER_LIGHT, LOW);
+    }
+  } else {
+    // Bright ambient light, turn off all lights
+    digitalWrite(UPPER_LIGHT, HIGH);
+    digitalWrite(DIPPER_LIGHT, LOW);
+  }
+
+  delay(100);  // Delay for stable readings
+}
+// Function to measure distance using the ultrasonic sensor
+int measureDistance() {
+  digitalWrite(TRIG_PIN, LOW);       // Ensure trigger pin is LOW
+  delayMicroseconds(2);              // Stabilize trigger pin
+  digitalWrite(TRIG_PIN, HIGH);      // Send a 10µs pulse
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+ // Read the echo pin and calculate distance
+ 
+ long duration = pulseIn(ECHO_PIN, HIGH, 20000);  // Timeout of 20ms for long distances
+  if (duration == 0) return -1;                    // No echo received
+  int distance = duration * 0.034 / 2;             // Convert duration to distance in cm
+  return distance; 
+}
